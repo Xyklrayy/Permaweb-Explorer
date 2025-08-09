@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Permaweb Explorer — 50-node Final</title>
+<meta name="description" content="Permaweb Explorer — 50 node interactive on-chain story (demo)" />
+<style>
+  :root{
+    --accent:#6ee7b7;
+    --muted:#cbd5e1;
+    --panel-bg: rgba(2,6,23,0.65);
+    --glass: rgba(255,255,255,0.03);
+  }
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#071024}
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:16px;
+    background-image: linear-gradient(180deg, rgba(2,6,23,0.55), rgba(2,6,23,0.55)), url('https://i.imgur.com/5TOyn30.jpeg');
+    background-size:cover;
+    background-position:center;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    color:#e6eef6;
+  }
+  .wrap{
+    width:100%;
+    max-width:980px;
+    border-radius:14px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.58), rgba(0,0,0,0.6));
+    box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+    padding:16px;
+    box-sizing:border-box;
+  }
+  header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .logo{width:48px;height:48px;border-radius:8px;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+  h1{margin:0;font-size:20px;color:var(--accent)}
+  .meta{margin-left:auto;color:var(--muted);font-size:13px}
+  .main{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+  @media(max-width:880px){.main{grid-template-columns:1fr}}
+  .panel{background:var(--panel-bg);padding:14px;border-radius:10px;min-height:320px;position:relative}
+  #title{font-weight:700;color:var(--accent);margin-bottom:8px}
+  #story{padding:12px;background:linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.4));border-radius:8px;min-height:180px;font-size:15px;line-height:1.6;opacity:0;transform:translateY(8px);transition:opacity .36s ease, transform .36s ease}
+  .choices{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .choice{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.06);padding:12px;border-radius:10px;cursor:pointer;color:var(--accent);font-weight:600;text-align:left;opacity:0;transform:translateY(8px);transition:opacity .32s ease, transform .32s ease}
+  .choice:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+  .side{background:linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.4));padding:12px;border-radius:10px}
+  #bgPreview{height:160px;border-radius:8px;background-image:url('https://i.imgur.com/5TOyn30.jpeg');background-size:cover;background-position:center;border:1px solid rgba(255,255,255,0.04);filter:contrast(1.05) brightness(1.02);margin-bottom:10px}
+  .controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  button.ui{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--accent);padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+  .small{font-size:13px;padding:6px 8px}
+  .history{margin-top:12px;background:rgba(0,0,0,0.35);padding:10px;border-radius:10px;max-height:220px;overflow:auto;font-size:13px;color:var(--muted)}
+  .reward{background:linear-gradient(90deg, rgba(110,231,183,0.06), rgba(110,231,183,0.03));border:1px solid rgba(110,231,183,0.08);padding:10px;border-radius:8px;margin-top:12px;color:#dfffe9}
+  input[type="text"]{width:100%;padding:10px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--accent);box-sizing:border-box}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  footer{display:flex;justify-content:space-between;color:var(--muted);margin-top:12px;font-size:13px}
+</style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <header>
+      <div class="logo">AO</div>
+      <div>
+        <h1>Permaweb Explorer</h1>
+        <div class="note">Interactive demo — 50 nodes • multiple endings</div>
+      </div>
+      <div class="meta">Demo • local</div>
+    </header>
+
+    <div class="main">
+      <div class="panel" aria-live="polite">
+        <div id="title">Loading…</div>
+        <div id="story">—</div>
+
+        <div class="choices" id="choices" role="list"></div>
+
+        <div class="controls">
+          <button class="ui small" id="undoBtn">⟵ Undo</button>
+          <button class="ui small" id="restartBtn">⟲ Restart</button>
+          <button class="ui small" id="exportBtn">⬇ Export State</button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div id="bgPreview" aria-hidden="true"></div>
+        <div><strong>Progress</strong></div>
+        <div style="margin-top:8px">Node: <span id="cur">-</span> · Steps: <span id="steps">0</span></div>
+        <div class="history" id="history">History empty</div>
+        <div id="rewardArea"></div>
+      </aside>
+    </div>
+
+    <footer>
+      <div>Local demo — offline</div>
+      <div>v1.0</div>
+    </footer>
+  </div>
+
+<script>
+/* Build 50-node story dynamically (endings at 41-50).
+   Flavor text inserted for selected nodes.
+*/
+(function(){
+  const nodes = {};
+  const TOTAL = 50;
+  const END_START = 41;
+  const secret = new Set([45,49]); // secret endings
+
+  for(let i=1;i<=TOTAL;i++){
+    const id = 'n'+i;
+    if(i < END_START){
+      // general exploration nodes with branching 2 or 3 options
+      let text = `You arrive at waypoint ${i} on the Permaweb. Fragments, signatures and archived echoes drift here. Choose your method of inquiry.`;
+      let choices;
+      if(i % 5 === 0){
+        choices = [
+          { text: "Follow the trusted index", to: `n${Math.min(i+1,TOTAL)}` },
+          { text: "Probe the unsigned fragment", to: `n${Math.min(i+2,TOTAL)}` },
+          { text: "Consult an AO Actor", to: `n${Math.min(i+3,TOTAL)}` }
+        ];
+      } else {
+        choices = [
+          { text: "Follow the trusted index", to: `n${Math.min(i+1,TOTAL)}` },
+          { text: "Probe the unsigned fragment", to: `n${Math.min(i+2,TOTAL)}` }
+        ];
+      }
+      nodes[id] = { title:`Waypoint ${i}`, text, choices };
+    } else {
+      // endings
+      let title, text;
+      if(secret.has(i)){
+        title = `Hidden Revelation ${i - END_START + 1}`;
+        text = `Hidden Revelation: At waypoint ${i} you decode a rare pattern of collaborative memory; the Permaweb shares a secret gift.`;
+      } else {
+        const idx = i - END_START + 1;
+        if(idx % 4 === 1){
+          title = `Archivist Ending ${idx}`;
+          text = `Archivist Ending: At waypoint ${i} you are named keeper of records—your care preserves history for generations.`;
+        } else if(idx % 4 === 2){
+          title = `Guardian Ending ${idx}`;
+          text = `Guardian Ending: At waypoint ${i} you guard an important gateway. Balance and duty define your role.`;
+        } else if(idx % 4 === 3){
+          title = `Lost Ending ${idx}`;
+          text = `Lost Ending: At waypoint ${i} the network pulls you into depth; your trail fades but your learning endures.`;
+        } else {
+          title = `Legendary Ending ${idx}`;
+          text = `Legendary Ending: At waypoint ${i} you unearth a hidden block that reshapes local provenance and brings renown.`;
+        }
+      }
+      nodes[id] = { title, text, choices:[{text:"Restart journey", to:"n1"}], meta:{ ending:true } };
+    }
+  }
+
+  // flavor edits: make some nodes unique
+  nodes['n3'].text = "A mosaic of signatures floats before you. AO Actors hum patterns—spawn points map to hidden routes. A riddle appears: 'Where echoes sleep, the key lies beneath quiet gateways.'";
+  nodes['n7'].text = "You find a ledger stamped with an Arweave TX ID; its memo hints at a shard hidden behind a decoy mirror.";
+  nodes['n12'].text = "You meet Echo, an AO Actor. Echo offers a fragment of proof-of-history in exchange for a favor: retrieve a lost mirror index.";
+  nodes['n21'].text = "A spawnpoint contains an old routing table; one entry mentions a 'token of integrity' — perhaps a key.";
+  nodes['n28'].text = "A sealed archive hums: 'Eternal Node — Witness Required.' The door waits for proof and cooperation.";
+  nodes['n34'].text = "An old process awakens and offers a shard. You'll need other shards across mirrors to reveal the final path.";
+  nodes['n39'].text = "You decode an inversion puzzle; a less-queried gateway shimmers with possibility.";
+
+  window.STORY = { id:'perma_50_final', start:'n1', nodes };
+})();
+
+/* State & persistence */
+const STORAGE_KEY = 'perma_50_state_v1';
+let state = { nodeId: null, history: [] };
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) state = JSON.parse(raw);
+  }catch(e){ state = { nodeId:null, history:[] } }
+  if(!state || !state.nodeId) state = { nodeId: STORY.start, history: [] };
+}
+function saveState(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+
+/* UI refs */
+const titleEl = document.getElementById('title');
+const storyEl = document.getElementById('story');
+const choicesEl = document.getElementById('choices');
+const curEl = document.getElementById('cur');
+const stepsEl = document.getElementById('steps');
+const historyEl = document.getElementById('history');
+const rewardArea = document.getElementById('rewardArea');
+
+function render(){
+  const node = STORY.nodes[state.nodeId];
+  if(!node){
+    titleEl.textContent = 'Unknown Node';
+    storyEl.textContent = 'Missing: ' + state.nodeId;
+    choicesEl.innerHTML = '';
+    return;
+  }
+  titleEl.textContent = node.title || '(untitled)';
+  storyEl.textContent = node.text || '';
+  // animate
+  storyEl.style.opacity = '0'; storyEl.style.transform = 'translateY(8px)';
+  setTimeout(()=>{ storyEl.style.opacity='1'; storyEl.style.transform='translateY(0)'; }, 20);
+
+  // render choices
+  choicesEl.innerHTML = '';
+  (node.choices || []).forEach((ch, i)=>{
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.textContent = ch.text;
+    b.addEventListener('click', ()=> choose(i) );
+    choicesEl.appendChild(b);
+    setTimeout(()=>{ b.style.opacity='1'; b.style.transform='translateY(0)'; }, 120 + i*80);
+  });
+
+  // history
+  historyEl.innerHTML = state.history.length ? state.history.map(h=>`• <span style="color:var(--muted)">${new Date(h.ts).toLocaleString()}</span> — ${escapeHtml(h.choiceText)} → <strong>${h.to}</strong>`).join('<br>') : 'History empty';
+  curEl.textContent = state.nodeId;
+  stepsEl.textContent = state.history.length;
+  saveState();
+
+  // reward UI for endings
+  rewardArea.innerHTML = '';
+  const isEnding = node.meta && node.meta.ending;
+  if(isEnding) showReward(node);
+}
+
+/* choose function */
+function choose(idx){
+  const node = STORY.nodes[state.nodeId];
+  const ch = node.choices && node.choices[idx];
+  if(!ch) return;
+  state.history.push({ from: state.nodeId, to: ch.to, choiceText: ch.text, ts: Date.now() });
+  state.nodeId = ch.to;
+  render();
+}
+
+/* controls */
+document.getElementById('undoBtn').addEventListener('click', ()=>{
+  if(!state.history.length) return alert('Nothing to undo.');
+  // remove last
+  state.history.pop();
+  // set node to last history.to or start
+  if(state.history.length){
+    const last = state.history[state.history.length-1];
+    state.nodeId = last.to || last.from || STORY.start;
+  } else state.nodeId = STORY.start;
+  render();
+});
+
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  if(!confirm('Restart the story?')) return;
+  state = { nodeId: STORY.start, history: [] };
+  render();
+});
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const payload = { storyId: STORY.id, ts: Date.now(), state };
+  const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `perma_state_${Date.now()}.json`; a.click(); URL.revokeObjectURL(url);
+});
+
+/* reward UI & wallet submit (demo: saved in localStorage) */
+function showReward(node){
+  const keySubmitted = 'perma_reward_submitted_' + state.nodeId;
+  if(localStorage.getItem(keySubmitted)){
+    rewardArea.innerHTML = `<div class="reward">You already submitted a wallet for this ending. Thank you!</div>`;
+    return;
+  }
+  const points = Math.floor(Math.random()*91)+10; // 10-100
+  rewardArea.innerHTML = `
+    <div class="reward">
+      <strong>Congratulations — ${escapeHtml(node.title)}!</strong>
+      <div style="margin-top:8px">You earned <strong>${points} AO Points</strong>.</div>
+      <div style="margin-top:8px">Enter wallet address to claim (demo - saved locally):</div>
+      <div style="margin-top:8px"><input id="walletInput" type="text" placeholder="Wallet address (e.g. arweave)" /></div>
+      <div style="margin-top:8px"><button id="submitWallet" class="ui small">Submit Wallet</button></div>
+      <div class="note">Demo stores submissions locally. For production, send to backend for verification.</div>
+    </div>
+  `;
+  document.getElementById('submitWallet').addEventListener('click', ()=>{
+    const w = document.getElementById('walletInput').value.trim();
+    if(!w){ alert('Please enter a wallet address.'); return; }
+    if(w.length < 20 && !confirm('Address seems short. Submit anyway?')) return;
+    const entry = { node: state.nodeId, wallet:w, points, ts: Date.now() };
+    const storageKey = 'perma_reward_submissions_v1';
+    let arr = [];
+    try{ arr = JSON.parse(localStorage.getItem(storageKey) || '[]'); }catch(e){ arr = []; }
+    arr.push(entry);
+    localStorage.setItem(storageKey, JSON.stringify(arr));
+    localStorage.setItem(keySubmitted, '1');
+    rewardArea.innerHTML = `<div class="reward">Thanks! Wallet saved locally. Points: <strong>${points}</strong></div>`;
+    alert('Wallet saved locally. For real reward distribution, integrate a server endpoint.');
+  });
+}
+
+/* util */
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* init */
+loadState();
+render();
+
+</script>
+</body>
+</html>
